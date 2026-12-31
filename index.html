@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>מלחמת הטירות</title>
+<meta name="claude:search" content="A realistic 3D castle artillery game in Hebrew for two players on one screen, or one against the computer. Two stone castles face each other across a valley, each with a cannon and guards on its walls. Players take turns setting height, direction and power to knock out the rival's guards while walls crumble stone by stone. Every win moves to harder terrain and weather: hills, canyon, snow, storm and night. Similar to castle siege, ballistics or tank artillery games.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="מלחמת הטירות">
+<meta name="theme-color" content="#24110f">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Suez+One&family=Assistant:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--panel:#24110f;--deep:#160908;--line:#5b332c;--ink:#fbeee0;--soft:#d9bfae;--a:#d8382e;--b:#3f7fe0;--p:var(--a)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#3b2a26;color:var(--ink);font:16px/1.5 Assistant,Arial,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+h1,h2{font:400 44px/1.05 "Suez One",Assistant,serif;margin:0}p{margin:0}
+button,input{font:inherit;color:inherit}
+button{border:0;border-radius:8px;min-height:44px;padding:8px 14px;background:#4a2620;cursor:pointer;touch-action:manipulation;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+.go{background:var(--p);color:#fff;font-weight:700;font-size:20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#cv:focus-visible{outline-offset:-4px}
+#top{position:fixed;inset:0 0 auto;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;padding:8px;direction:ltr;pointer-events:none;align-items:start}
+.pl{background:var(--panel);border-radius:8px;padding:6px 12px;border-top:5px solid var(--c);direction:rtl;opacity:.8;line-height:1.3}
+.pl{width:100%;max-width:300px}#p1{justify-self:end}
+.pl.on{opacity:1;background:var(--c)}
+.pl b{display:block;font:400 18px/1.2 "Suez One",serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl span{display:block;font-size:14px}.pl i{font-style:normal;white-space:nowrap;margin-inline-end:8px;display:inline-block}
+#mid{background:var(--panel);border-radius:8px;padding:4px 10px;text-align:center;direction:rtl;pointer-events:auto;line-height:1.25}
+#mid b{font:400 16px/1.2 "Suez One",serif;display:block}
+#wind{font-size:14px;color:var(--soft);display:flex;gap:5px;align-items:center;justify-content:center;direction:ltr}
+#wind svg{width:22px;height:14px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#btns{display:flex;gap:4px;margin-top:4px;justify-content:center}#btns button{min-height:44px;padding:4px 10px;font-size:14px}
+#spy{position:fixed;z-index:1;border-radius:50%;pointer-events:none;box-shadow:0 0 0 7px #b98a3e,0 0 0 9px #5f4216,0 0 0 13px #8c6428,0 6px 18px 10px rgba(0,0,0,.45),inset 0 0 26px rgba(0,0,0,.6)}
+#spy::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(255,255,255,.55)}
+#bar{position:fixed;inset:auto 0 0;z-index:2;background:#24110ff5;padding:8px 14px calc(10px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:2px 14px;align-items:center}
+#tip{grid-column:1/-1;text-align:center;font-weight:600;min-height:24px;line-height:1.35}
+.sl{display:grid;grid-template-columns:52px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:15px}
+.sl input{width:100%;height:36px;margin:0;accent-color:var(--p);direction:ltr}
+.sl output{font-variant-numeric:tabular-nums;font-weight:700;text-align:left;direction:ltr}
+#fire{grid-column:2;grid-row:2/5;height:100%;font:400 26px/1 "Suez One",serif}
+#big{position:fixed;inset:24% 16px auto;text-align:center;z-index:3;pointer-events:none;text-shadow:0 2px 0 #000,0 0 26px #000c;transition:opacity .5s;opacity:0}
+#big.v{opacity:1}#big p{font-size:19px;font-weight:600}
+@media(min-width:760px){#bar{left:50%;right:auto;bottom:12px;transform:translateX(-50%);width:660px;border-radius:12px;padding:8px 16px 12px}}
+@media(max-height:480px){#bar{width:min(100%,820px);bottom:0;grid-template-columns:repeat(3,minmax(0,1fr)) 96px;padding-block:4px 6px;border-radius:12px 12px 0 0}.sl{grid-template-columns:auto minmax(0,1fr) 38px;font-size:14px;gap:5px}#fire{grid-column:4;grid-row:2;height:44px}#big{top:14%}}
+</style>
+<canvas id="cv" tabindex="0" aria-label="שדה הקרב. חיצים למעלה ולמטה לגובה, ימינה ושמאלה לכיוון, פלוס ומינוס לעוצמה, רווח לירי"></canvas>
+<div id="spy" hidden></div>
+<div id="top" hidden>
+  <div class="pl" id="p0" style="--c:var(--a)"><b></b><span></span></div>
+  <div id="mid"><b id="lv"></b><div id="wind"></div><div id="btns"><button id="view">מבט</button><button id="menuB">תפריט</button></div></div>
+  <div class="pl" id="p1" style="--c:var(--b)"><b></b><span></span></div>
+</div>
+<div id="big" role="status"><h1></h1><p></p></div>
+<div id="bar" hidden><p id="tip" role="status"></p>
+  <div class="sl"><label for="el">גובה</label><input type="range" id="el" min="-5" max="72" step=".5"><output id="elo"></output></div>
+  <div class="sl"><label for="ya">כיוון</label><input type="range" id="ya" min="-16" max="16" step=".25"><output id="yao"></output></div>
+  <div class="sl"><label for="pw">עוצמה</label><input type="range" id="pw" min="0" max="100" step=".5"><output id="pwo"></output></div>
+  <button class="go" id="fire">אש!</button></div>
+
+<style>
+.sheet{position:fixed;z-index:4;inset:auto 0 0;max-height:90%;overflow:auto;background:#24110ff7;padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px));border-top:4px solid #b98a3e}
+.sheet>*{max-width:520px;margin-inline:auto}.sheet>*+*{margin-top:12px}
+.lead{color:var(--soft)}
+@media(min-width:760px){.sheet{inset:auto 28px auto auto;top:50%;transform:translateY(-50%);width:410px;border:0;border-radius:12px;box-shadow:0 0 0 3px #b98a3e;padding:26px}}
+@media(max-height:480px){.sheet{padding:12px 20px;max-height:96%}.sheet>*+*{margin-top:7px}#setup h1{font-size:30px}#setup .lead{display:none}}
+.nm{display:grid;grid-template-columns:12px minmax(0,1fr);gap:10px;align-items:center}
+.nm i{height:40px;border-radius:3px;background:var(--c)}
+.nm input{background:var(--deep);border:2px solid var(--line);border-radius:8px;min-height:44px;padding:6px 12px;width:100%;user-select:text;-webkit-user-select:text}
+.seg{display:flex;gap:8px}.seg button{flex:1}
+.seg button[aria-pressed=true]{background:var(--ink);color:#2a110d}
+.wide{width:100%}.sheet ul{padding-inline-start:20px;margin-bottom:0}.sheet li{margin:5px 0}
+</style>
+<section class="sheet" id="setup">
+  <h1>מלחמת הטירות</h1>
+  <p class="lead" id="load">בונים את הטירות, אבן אחר אבן.</p>
+  <div class="seg" id="mode"><button data-v="0">שני שחקנים</button><button data-v="1">נגד המחשב</button></div>
+  <div class="seg" id="hard"><button data-v="0">קל</button><button data-v="1">רגיל</button><button data-v="2">קשה</button></div>
+  <div class="nm" style="--c:var(--a)"><i></i><input id="n0" maxlength="14" aria-label="שם השחקן האדום"></div>
+  <div class="nm" style="--c:var(--b)" id="r1"><i></i><input id="n1" maxlength="14" aria-label="שם השחקן הכחול"></div>
+  <button class="go wide" id="start">לקרב!</button>
+  <button class="wide" id="cont" hidden></button>
+</section>
+<section class="sheet" id="menu" hidden>
+  <h2>איך משחקים</h2>
+  <ul><li>בכל תור מכוונים את התותח בשלושת המחוונים, או בגרירה על המסך, ויורים.</li>
+  <li>פגיעה בשומר, פיצוץ לידו או התמוטטות של האבנים שמתחתיו מוציאים אותו מהקרב.</li>
+  <li>המשקפת מראה את הטירה של היריב. הקו שבה הוא הכיוון שאליו התותח פונה. אפשר לכבות אותה כאן למטה, וגם את ההתקרבות של המצלמה בזמן הירייה.</li>
+  <li>הקו האדום מראה את הירייה הקודמת שלכם. הרוח דוחפת את הכדור.</li>
+  <li>כשנגמרות היריות, מנצח מי שחיסל יותר שומרים. כל ניצחון מעלה שלב: שטח קשה יותר, רוח חזקה יותר ויותר שומרים.</li></ul>
+  <div class="seg"><button id="spyT">משקפת</button><button id="zoomT">התקרבות לפגיעה</button></div>
+  <div class="seg"><button id="snd">צלילים</button><button id="fs">מסך מלא</button></div>
+  <div class="seg"><button id="neu">למסך הפתיחה</button><button class="go" id="back">חזרה לקרב</button></div>
+</section>
+<section class="sheet" id="end" hidden><h2 id="et"></h2><p class="lead" id="es"></p><button class="go wide" id="next"></button><button class="wide" id="home">למסך הפתיחה</button></section>
+
+<script src="world.js"></script>
+<script src="gfx.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
