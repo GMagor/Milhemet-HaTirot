@@ -5,7 +5,7 @@ let cfg={ai:0,hard:1,names:['אדום','כחול'],mine:'',snd:true,spy:true,fol
 try{cfg={...cfg,...JSON.parse(localStorage.getItem('castles-he')||'{}')}}catch(e){}
 const save=()=>{try{localStorage.setItem('castles-he',JSON.stringify(cfg))}catch(e){}};
 const AI=()=>cfg.ai===1,net=()=>cfg.ai===2,me=()=>Link.role==='guest'?1:0;let NW=[0,0],NN=['','']; /* two phones: wins and names */
-const name=p=>net()?(NN[p]||'').trim()||['אדום','כחול'][p]:p&&AI()?'המחשב':(cfg.names[p]||'').trim()||['אדום','כחול'][p];
+const name=p=>net()?(NN[p]||'').trim()||(p===me()?'אני':'היריב'):p&&AI()?'המחשב':(cfg.names[p]||'').trim()||['אדום','כחול'][p];
 let W,G,mode='menu',T=0,clock=0,slow=1,cam={e:[0,20,70],t:[0,6,0],f:.8},want=null,snapCam=true,shake=0,spyBox=null,bolt=6,tone0=1;
 const fresh=()=>({turn:0,shots:[0,0],ball:null,aim:[{el:42,ya:0,pw:.42},{el:42,ya:0,pw:.42}],recoil:[0,0],prev:[[],[]],dots:[],miss:[0,0],plan:null,hit:null,total:0});
 
@@ -106,6 +106,7 @@ Link.onmsg=d=>{const host=Link.role==='host',mine=d.gid===undefined||d.gid===G.g
     if(Array.isArray(d.names))NN=d.names.map(s=>String(s||'').slice(0,14));if(Array.isArray(d.wins))NW=[d.wins[0]|0,d.wins[1]|0];
     if(d.gid!==G.gid||mode==='menu'){battle(clamp(d.n,1,99),true,d.seed);G.gid=d.gid;awake()}
     G.foe=null;level(d.db,d.dg);W.wind=num(d.w,-20,20);if(Array.isArray(d.s))G.shots=[num(d.s[0],0,99),num(d.s[1],0,99)];if(mode==='aim')preview();refresh();return}
+  if(d.t==='name'){NN[1-me()]=String(d.name||'').slice(0,14);if(mode!=='menu')refresh();return}
   if(!mine||mode==='menu')return;const p=1-me();
   if(d.t==='aim')G.aim[p]={el:num(d.el,-5,72),ya:num(d.ya,-16,16),pw:num(d.pw,0,1)};
   else if(d.t==='shot'){const a=G.aim[p]={el:num(d.el,-5,72),ya:num(d.ya,-16,16),pw:num(d.pw,0,1)},b=shoot(W,p,a);b.wind=num(d.w,-20,20);b.age=b.tr=0;G.foe=b;G.foeMen=0;G.shots[p]=Math.max(0,G.shots[p]-1);muzzle(p,b,aimDir(W,p,a),.35);refresh()}
@@ -117,8 +118,11 @@ Link.onmsg=d=>{const host=Link.role==='host',mine=d.gid===undefined||d.gid===G.g
 const STAT={offline:'אין חיבור לאינטרנט, ובלעדיו אי אפשר לחבר שני טלפונים.',opening:'מכינים את הקישור…',ready:'מחכים לטלפון השני…',joining:'מצטרפים למשחק…',on:'מחוברים!',lost:'הקשר נותק. מתחברים מחדש…',nocode:'לא נמצא משחק עם הקוד הזה. בדקו את הקוד, או בקשו מהחבר לפתוח משחק חדש.',full:'במשחק הזה כבר יש שני שחקנים.',gone:'הקשר עם הטלפון השני אבד.'};
 Link.onstat=s=>{$('ist').textContent=$('nst').textContent=STAT[s]||'';if(s==='ready'||s==='opening')qr();if(mode!=='menu'){if(s==='lost'||s==='gone')say('הקשר נותק',s==='gone'?'אפשר לחזור למסך הפתיחה מהתפריט':'מתחברים מחדש…',3);if(s==='on')say('','',0);refresh()}};
 function qr(){const u=location.href.split('#')[0]+'#join='+Link.code;$('icode').textContent=Link.code;if($('qr').dataset.u===u||!window.qrcode)return;const q=qrcode(0,'M');q.addData(u);q.make();$('qr').innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true});$('qr').dataset.u=u}
-function invite(guest){show('setup',false);show('inv',true);for(const i of ['qr','ihow','icode','icopy'])show(i,!guest);$('ih').textContent=guest?'הצטרפות למשחק':'מזמינים שחקן'}
-function join(c){c=Link.clean(c);if(!c)return;audio();cfg.ai=2;ui();NW=[0,0];invite(true);history.replaceState(null,'','#join='+c);Link.join(c)}
+function invite(guest){show('setup',false);show('inv',true);for(const i of ['qr','ihow','icode','icopy'])show(i,!guest);show('who',false);$('ih').textContent=guest?'הצטרפות למשחק':'מזמינים שחקן'}
+function join(c){c=Link.clean(c);if(!c)return;audio();cfg.ai=2;ui();NW=[0,0];invite(true);history.replaceState(null,'','#join='+c);
+  const ask=!cfg.mine.trim();show('who',ask);if(!ask)return Link.join(c); /* a scanned code skips the start screen, so ask here */
+  $('ist').textContent='';$('gn').value='';const ok=()=>{const v=$('gn').value.trim();if(!v){$('ist').textContent='כתבו שם, כדי שהיריב יידע מי משחק.';$('gn').focus();return}rename(v);audio();show('who',false);Link.join(c)};$('gj').onclick=ok;$('gn').onkeydown=e=>{if(e.key==='Enter')ok()}}
+const rename=v=>{cfg.mine=v.slice(0,14);save();$('mine').value=$('mn').value=cfg.mine;if(net()&&Link.role){NN[me()]=cfg.mine;Link.send({t:'name',name:cfg.mine});if(mode!=='menu')refresh()}};
 const leaveInv=()=>{Link.leave();show('inv',false);show('setup',true);$('nst').textContent='';ui()};
 let lock=null;const awake=()=>{try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>lock=l,()=>{})}catch(e){}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&net()&&mode!=='menu')awake()});
@@ -186,8 +190,8 @@ $('snd').onclick=()=>{cfg.snd=!cfg.snd;save();ui();if(cfg.snd)audio()};
 $('fs').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p&&p.catch(()=>{})}catch(e){}};
 $('neu').onclick=$('home').onclick=()=>{if(net()&&Link.role){Link.send({t:'bye'});setTimeout(Link.leave,150)}show('spy',false);battle(1+(Math.random()*3|0),false);ui()};
 $('next').onclick=()=>{audio();if(net()){if(!Link.on)return;if(Link.role==='host')newBattle(G.nx);else{Link.send({t:'again'});$('next').disabled=true;$('next').textContent='רגע…'}return}battle(cfg.level,true)};
-$('start').onclick=()=>{if(net()){audio();NW=[0,0];Link.code='';invite();Link.host();return}cfg.wins=[0,0];mode='x';audio();battle(1,true)};$('cont').onclick=()=>{mode='x';audio();battle(cfg.level,true)};
-function ui(){for(const [i,k] of [['mode','ai'],['hard','hard']])$(i).querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.v===+cfg[k]);b.onclick=()=>{cfg[k]=+b.dataset.v;save();ui()}});show('hard',AI());show('r0',!net());show('r1',!cfg.ai);show('nets',net());$('start').textContent=net()?'פתיחת משחק חדש':'לקרב!';$('mine').value=cfg.mine;$('mine').oninput=e=>{cfg.mine=e.target.value;save()};[0,1].forEach(i=>{$('n'+i).value=cfg.names[i];$('n'+i).oninput=e=>{cfg.names[i]=e.target.value;save()}});for(const [i,k] of [['snd','snd'],['spyT','spy'],['zoomT','follow']])$(i).setAttribute('aria-pressed',cfg[k]);show('cont',cfg.level>1&&!net());$('cont').textContent=`המשך משלב ${cfg.level}`}
+$('start').onclick=()=>{if(net()){if(!cfg.mine.trim()){$('nst').textContent='כתבו שם, כדי שהיריב יידע מי משחק.';$('mine').focus();return}audio();NW=[0,0];Link.code='';invite();Link.host();return}cfg.wins=[0,0];mode='x';audio();battle(1,true)};$('cont').onclick=()=>{mode='x';audio();battle(cfg.level,true)};
+function ui(){for(const [i,k] of [['mode','ai'],['hard','hard']])$(i).querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.v===+cfg[k]);b.onclick=()=>{cfg[k]=+b.dataset.v;save();ui()}});show('hard',AI());show('r0',!net());show('r1',!cfg.ai);show('nets',net());$('start').textContent=net()?'פתיחת משחק חדש':'לקרב!';show('nmr',net());$('mn').value=cfg.mine;$('mn').onchange=e=>rename(e.target.value.trim());$('mine').value=cfg.mine;$('mine').oninput=e=>{cfg.mine=e.target.value;save()};[0,1].forEach(i=>{$('n'+i).value=cfg.names[i];$('n'+i).oninput=e=>{cfg.names[i]=e.target.value;save()}});for(const [i,k] of [['snd','snd'],['spyT','spy'],['zoomT','follow']])$(i).setAttribute('aria-pressed',cfg[k]);show('cont',cfg.level>1&&!net());$('cont').textContent=`המשך משלב ${cfg.level}`}
 addEventListener('resize',()=>{resize();fit()});
 const hot=window.claude&&window.claude.hot;
 function boot(d){ui();try{if(!gl)throw Error('no webgl2');shaders();geometry();targets();puffs();Q.flash=0;Q.lights=[];resize();const on=d&&d.on;if(on)cfg.level=d.level;battle(on?cfg.level:1,!!on);$('load').textContent='שני תותחים, שני צבאות, תור אחרי תור. חסלו יותר שומרים מהיריב וכל ניצחון יוביל לשדה קרב קשה יותר.';requestAnimationFrame(frame);wake()}

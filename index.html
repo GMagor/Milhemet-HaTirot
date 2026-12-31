@@ -82,6 +82,7 @@ button:disabled{opacity:.45;cursor:default}
 #nets>*+*{margin-top:10px}#nst:empty{display:none}#nst,#ist{font-weight:600}
 .fld{background:var(--deep);border:2px solid var(--line);border-radius:8px;min-height:44px;padding:6px 12px;width:100%;user-select:text;-webkit-user-select:text}
 .jn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}#jc{text-transform:uppercase}#jc::placeholder{text-transform:none}
+#who>*+*{margin-top:10px}#who label{font-weight:600;display:block}.jn2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}
 #inv{text-align:center}#qr{background:#fff;border-radius:8px;padding:8px;width:min(230px,58vw,42vh)}#qr svg{display:block;width:100%;height:auto}
 #icode{font:700 34px/1 Assistant,monospace;letter-spacing:6px;direction:ltr}#icopy{overflow-wrap:anywhere}#mode button{padding-inline:4px}
 .wide{width:100%}.sheet ul{padding-inline-start:20px;margin-bottom:0}.sheet li{margin:5px 0}
@@ -106,6 +107,7 @@ button:disabled{opacity:.45;cursor:default}
   <h2 id="ih">מזמינים שחקן</h2>
   <p class="lead" id="ihow">בטלפון השני, סרקו את הקוד עם המצלמה. אפשר גם לפתוח שם את המשחק, לבחור "שני טלפונים" ולהקליד את הקוד.</p>
   <div id="qr"></div><p id="icode"></p>
+  <div id="who" hidden><label for="gn">איך קוראים לך?</label><input class="fld" id="gn" maxlength="14" autocomplete="nickname"><button class="go wide" id="gj">הצטרפות לקרב</button></div>
   <p id="ist" role="status"></p>
   <button class="wide" id="icopy">העתקת קישור לשליחה</button>
   <button class="wide" id="ileave">ביטול</button>
@@ -118,17 +120,18 @@ button:disabled{opacity:.45;cursor:default}
   <li>הקו האדום מראה את הירייה הקודמת שלכם. הרוח דוחפת את הכדור.</li>
   <li>בשני טלפונים אין תורות: כל אחד יורה ברגע שהתותח שלו טעון.</li>
   <li>כשנגמרות היריות, מנצח מי שחיסל יותר שומרים. כל ניצחון מעלה שלב: שטח קשה יותר, רוח חזקה יותר ויותר שומרים.</li></ul>
+  <div class="jn2" id="nmr" hidden><label for="mn">השם שלך</label><input class="fld" id="mn" maxlength="14"></div>
   <div class="seg"><button id="spyT">משקפת</button><button id="zoomT">מעקב אחרי הכדור</button></div>
   <div class="seg"><button id="snd">צלילים</button><button id="fs">מסך מלא</button></div>
   <div class="seg"><button id="neu">למסך הפתיחה</button><button class="go" id="back">חזרה לקרב</button></div>
 </section>
 <section class="sheet" id="end" hidden><h2 id="et"></h2><p class="lead" id="es"></p><button class="go wide" id="next"></button><button class="wide" id="home">למסך הפתיחה</button></section>
 
-<script src="peerjs.min.js?v=3"></script>
-<script src="qrcode.js?v=3"></script>
-<script src="net.js?v=3"></script>
-<script src="world.js?v=3"></script>
-<script src="gfx.js?v=3"></script>
-<script src="main.js?v=3"></script>
+<script src="peerjs.min.js?v=4"></script>
+<script src="qrcode.js?v=4"></script>
+<script src="net.js?v=4"></script>
+<script src="world.js?v=4"></script>
+<script src="gfx.js?v=4"></script>
+<script src="main.js?v=4"></script>
 </body>
 </html>
