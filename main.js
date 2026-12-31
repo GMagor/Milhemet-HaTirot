@@ -1,7 +1,7 @@
 /* Turns, camera, controls, sound and screens. */
 {
 const $=i=>document.getElementById(i),show=(i,v)=>$(i).hidden=!v,CALM=matchMedia('(prefers-reduced-motion:reduce)').matches,D2=PI/180;
-let cfg={ai:0,hard:1,names:['אדום','כחול'],mine:'',snd:true,spy:true,zoom:true,view:null,level:1,wins:[0,0]};
+let cfg={ai:0,hard:1,names:['אדום','כחול'],mine:'',snd:true,spy:true,follow:false,view:null,level:1,wins:[0,0]};
 try{cfg={...cfg,...JSON.parse(localStorage.getItem('castles-he')||'{}')}}catch(e){}
 const save=()=>{try{localStorage.setItem('castles-he',JSON.stringify(cfg))}catch(e){}};
 const AI=()=>cfg.ai===1,net=()=>cfg.ai===2,me=()=>Link.role==='guest'?1:0;let NW=[0,0],NN=['','']; /* two phones: wins and names */
@@ -33,7 +33,7 @@ function preview(){const a=G.aim[G.turn];G.dots=[];const b=shoot(W,G.turn,a),P=[
   if(!isAI()){const n=Math.max(4,P.length*W.L.arc|0);P.slice(0,n).forEach((q,k)=>G.dots.push([...q,7-3*k/n,1,.97,.9,1-.7*k/n]))}
   for(const q of G.prev[G.turn])G.dots.push([...q,4.5,1,.22,.14,.75]);
   $('el').value=a.el;$('ya').value=a.ya;$('pw').value=a.pw*100;$('elo').textContent=a.el.toFixed(1)+'°';$('yao').textContent=(a.ya>0?'+':'')+a.ya.toFixed(1)+'°';$('pwo').textContent=Math.round(a.pw*100)+'%'}
-function fire(){if(mode!=='aim'||(net()&&!armed()))return;const p=G.turn,a=G.aim[p],d=aimDir(W,p,a),b=shoot(W,p,a);G.ball=b;b.wind=W.wind;if(net())Link.send({t:'shot',gid:G.gid,el:a.el,ya:a.ya,pw:a.pw,w:W.wind});G.shots[p]--;G.dots=[];G.trail=[];mode='fly';clock=0;slow=1;hud();show('bar',!cfg.zoom);fit();muzzle(p,b,d,1)}
+function fire(){if(mode!=='aim'||(net()&&!armed()))return;const p=G.turn,a=G.aim[p],d=aimDir(W,p,a),b=shoot(W,p,a);G.ball=b;b.wind=W.wind;if(net())Link.send({t:'shot',gid:G.gid,el:a.el,ya:a.ya,pw:a.pw,w:W.wind});G.shots[p]--;G.dots=[];G.trail=[];mode='fly';clock=0;slow=1;hud();tip('הכדור באוויר');show('bar',!cfg.follow);fit();muzzle(p,b,d,1)}
 function muzzle(p,b,d,v){G.recoil[p]=1.1;
   for(let i=0;i<16;i++){const k=rnd(4,20);puff(b.x+d[0]*i*.07,b.y+d[1]*i*.07,b.z+d[2]*i*.07,d[0]*k+rnd(-2,2),d[1]*k+rnd(-2,2),d[2]*k+rnd(-2,2),rnd(.25,.6),3,rnd(.08,.2),[1,.5,.14],1.1,{fire:1})}
   for(let i=0;i<44;i++){const k=rnd(1,15);puff(b.x,b.y,b.z,d[0]*k+rnd(-1.6,1.6),d[1]*k+rnd(-.8,1.8),d[2]*k+rnd(-1.6,1.6),rnd(.3,.7),rnd(1,2),rnd(1.6,4.2),[.80,.79,.77],.5)}
@@ -133,7 +133,7 @@ function shotCam(){const A=innerWidth/innerHeight,b=G.ball,g=guns(G.turn),s=g.s,
   if(mode==='menu'){const a=T*.045+.35,phone=innerWidth<760,k=phone?52:58;return phone?{e:clear([-CX+Math.cos(a)*32,W.L.base[0]+11,Math.sin(a)*32],3),t:[-CX,W.L.base[0]-6,0],f:1.05,k:9}:{e:clear([Math.sin(a)*k*.8,16,Math.cos(a)*k+4],8),t:[Math.cos(a)*13,6,-Math.sin(a)*13],f:.8,k:9}}
   if(mode==='intro'){const u=clock/3.6,s2=u<.5?-1:1,q=(u%.5)*2;return{e:clear([s2*(12-q*3),W.L.base[s2<0?0:1]+7+q*3,20-q*7],3),t:[s2*32,W.L.base[s2<0?0:1]+6,0],f:wide()?.75:1.05,k:u<.5||u>.53?4:99}}
   if(mode==='over'){const w=G.winner<0?0:G.winner,s2=w?1:-1,a=clock*.13+.6,B2=W.L.base[w];return{e:clear([s2*CX-s2*Math.cos(a)*27,B2+13,Math.sin(a)*27]),t:[s2*CX,B2+(innerWidth<760?-1:6),0],f:wide()?.8:1.15,k:2}}
-  if(!cfg.zoom&&(mode==='fly'||mode==='impact'))return{...aimCam(s,B,A),k:3.2};
+  if(!cfg.follow&&(mode==='fly'||mode==='impact'))return{...aimCam(s,B,A),k:3.2};
   if(mode==='fly'&&b){const v=Math.hypot(b.vx,b.vz)||1,near=Math.abs(b.x-(-s*CX))<17&&b.vy<0;
     if(clock<.35)return{...aimCam(s,B,A),k:3};
     if(near){G.look=G.look||clear([b.x-b.vx/v*13,Math.max(b.y+1.5,W.L.base[1-G.turn]+9),b.z+11]);return{e:G.look,t:[b.x,b.y,b.z],f:wide()?.75:1.0,k:5}}
@@ -143,17 +143,19 @@ function shotCam(){const A=innerWidth/innerHeight,b=G.ball,g=guns(G.turn),s=g.s,
 function aimCam(s,B,A){if(side()){const f=.62,tn=Math.tan(f/2),d=clamp(44/(tn*A),44,150),low=$('bar').offsetHeight/innerHeight;return{e:clear([0,9.5+d*.045,d],3),t:[0,9.8-d*tn*low*.9,-2],f}}
   const y=aimDir(W,s<0?0:1,{...G.aim[s<0?0:1],el:0}),e=[s*25.85,B+(A<1?3.9:3.7),s*(A<1?-.7:-1.1)],low=$('bar').offsetHeight/innerHeight;return{e,t:[e[0]+y[0]*40,e[1]-(A<1?1+low*22:4),e[2]+y[2]*40],f:A<1?1.0:.8}}
 function moveCam(dt){want=shotCam();const k=snapCam||want.k===99?1:1-Math.exp(-dt*(CALM?20:want.k));if(want.k===99&&!snapCam){cam.e=want.e.slice();cam.t=want.t.slice()}snapCam=false;for(const q of ['e','t'])cam[q]=cam[q].map((v,i)=>lerp(v,want[q][i],k));cam.f=lerp(cam.f,want.f,k);if(mode!=='menu'||1)clear(cam.e,1)}
-function spyCam(){if(mode!=='aim'||!spyBox)return null;const p=G.turn,g=guns(p),d=aimDir(W,p,{...G.aim[p],el:0}),B=W.L.base[1-p],r=devK;return{e:clear([g.x+d[0]*25,B+14,g.z+d[2]*25],3),t:[g.x+d[0]*50,B+6.2,g.z+d[2]*50],f:.68,x:spyBox.x*r|0,y:(innerHeight-spyBox.y-spyBox.d)*r|0,w:spyBox.d*r|0,h:spyBox.d*r|0}}
+/* with the camera staying at the cannon, the spyglass stays up to show the hit */
+const watching=()=>mode==='aim'||(!cfg.follow&&(mode==='fly'||mode==='impact'));
+function spyCam(){if(!watching()||!spyBox)return null;const p=G.turn,g=guns(p),d=aimDir(W,p,{...G.aim[p],el:0}),B=W.L.base[1-p],r=devK;return{e:clear([g.x+d[0]*25,B+14,g.z+d[2]*25],3),t:[g.x+d[0]*50,B+6.2,g.z+d[2]*50],f:.68,x:spyBox.x*r|0,y:(innerHeight-spyBox.y-spyBox.d)*r|0,w:spyBox.d*r|0,h:spyBox.d*r|0}}
 
 /* ---- loop ---- */
 let last=0,devK=1,slowN=0,okN=0;
 function resize(){devK=Math.min(1.75,devicePixelRatio||1)*Q.scale;cv.width=Math.max(2,innerWidth*devK|0);cv.height=Math.max(2,innerHeight*devK|0);Q.px=Math.min(2,devicePixelRatio||1)*Q.scale}
-function fit(){const on=cfg.spy&&mode==='aim'&&!$('top').hidden;show('spy',on);if(!on){spyBox=null;return}const top=$('top').offsetHeight,w=innerWidth,h=innerHeight,sd=side()&&wide(),d=Math.round(sd?clamp(h*.27,96,200):clamp(Math.min(w*.40,h*.22),110,210)),x=sd?(w-d)/2:G.turn?w-d-18:18,y=sd&&h<480?$('mid').offsetHeight+16:top+18;spyBox={x,y,d};Object.assign($('spy').style,{left:x+'px',top:y+'px',width:d+'px',height:d+'px'})}
+function fit(){const on=cfg.spy&&watching()&&!$('top').hidden;show('spy',on);if(!on){spyBox=null;return}const top=$('top').offsetHeight,w=innerWidth,h=innerHeight,sd=side()&&wide(),d=Math.round(sd?clamp(h*.27,96,200):clamp(Math.min(w*.40,h*.22),110,210)),x=sd?(w-d)/2:G.turn?w-d-18:18,y=sd&&h<480?$('mid').offsetHeight+16:top+18;spyBox={x,y,d};Object.assign($('spy').style,{left:x+'px',top:y+'px',width:d+'px',height:d+'px'})}
 function sim(dt){clock+=dt;if(sayT>0&&(sayT-=dt)<=0)$('big').classList.remove('v');
   if(mode==='intro'&&clock>3.7)startTurn();
   else if(mode==='aim'&&isAI()&&G.plan&&$('menu').hidden){const u=sst(.5,2.1,clock),a=G.aim[1],f=G.plan.from;a.el=lerp(f.el,G.plan.el,u);a.ya=lerp(f.ya,G.plan.ya,u);a.pw=lerp(f.pw,G.plan.pw,u);preview();if(clock>2.5)fire()}
-  else if(mode==='fly'){const b=G.ball,s=guns(G.turn).s,near=Math.abs(b.x+s*CX)<13&&b.vy<0;slow+=((near&&!CALM&&cfg.zoom&&!net()?.33:1)-slow)*Math.min(1,dt*9);let k=dt*slow;while(k>0&&G.ball){const h=Math.min(k,1/240);k-=h;const e=ballStep(W,b,h);G.acc=(G.acc||0)+h;if(G.acc>.045){G.acc=0;G.trail.push([b.x,b.y,b.z]);puff(b.x,b.y,b.z,rnd(-.2,.2),rnd(0,.3),rnd(-.2,.2),.13,.35,1.3,[.75,.74,.73],.22)}if(e)impact(e)}}
-  else if(mode==='impact'){slow=clock<.7&&!CALM&&cfg.zoom&&!net()?.4:1;if(!G.said&&clock>(net()?.35:1)){for(const g of W.guards)if(!g.alive&&!g.cnt){g.cnt=1}G.said=true;verdict();hud()}if(clock>(net()?1.7:3.4))nextTurn()}
+  else if(mode==='fly'){const b=G.ball,s=guns(G.turn).s,near=Math.abs(b.x+s*CX)<13&&b.vy<0;slow+=((near&&!CALM&&cfg.follow&&!net()?.33:1)-slow)*Math.min(1,dt*9);let k=dt*slow;while(k>0&&G.ball){const h=Math.min(k,1/240);k-=h;const e=ballStep(W,b,h);G.acc=(G.acc||0)+h;if(G.acc>.045){G.acc=0;G.trail.push([b.x,b.y,b.z]);puff(b.x,b.y,b.z,rnd(-.2,.2),rnd(0,.3),rnd(-.2,.2),.13,.35,1.3,[.75,.74,.73],.22)}if(e)impact(e)}}
+  else if(mode==='impact'){slow=clock<.7&&!CALM&&cfg.follow&&!net()?.4:1;if(!G.said&&clock>(net()?.35:1)){for(const g of W.guards)if(!g.alive&&!g.cnt){g.cnt=1}G.said=true;verdict();hud()}if(clock>(net()?1.7:3.4))nextTurn()}
   if(net()&&mode!=='menu')netSim(dt);
   debris(W,Math.min(dt*(mode==='fly'||mode==='impact'?slow:1),1/30),(b,v)=>{if(!b.man&&Math.random()<.5)puff(b.x,b.y,b.z,rnd(-1,1),rnd(.3,1.2),rnd(-1,1),rnd(.25,.5),1,rnd(.8,1.8),W.L.snow?[.9,.92,.95]:[.5,.44,.36],.4)});
   flow(dt*slow,W.wind*.45);for(const p of [0,1])G.recoil[p]*=Math.exp(-dt*2.6);G.flash=Math.max(0,(G.flash||0)-dt*7);shake=Math.max(0,shake-dt*1.5);
@@ -179,13 +181,13 @@ $('jb').onclick=()=>join($('jc').value);$('jc').onkeydown=e=>{if(e.key==='Enter'
 $('icopy').onclick=async()=>{const u=location.href.split('#')[0]+'#join='+Link.code;try{await navigator.clipboard.writeText(u);$('icopy').textContent='הקישור הועתק'}catch(e){$('icopy').textContent=u}setTimeout(()=>$('icopy').textContent='העתקת קישור לשליחה',2500)};
 $('view').onclick=()=>{cfg.view=side()?'back':'side';save();fit()};
 $('menuB').onclick=()=>{show('menu',$('menu').hidden)};$('back').onclick=()=>show('menu',false);
-for(const [i,k] of [['spyT','spy'],['zoomT','zoom']])$(i).onclick=()=>{cfg[k]=!cfg[k];save();ui();fit()};
+for(const [i,k] of [['spyT','spy'],['zoomT','follow']])$(i).onclick=()=>{cfg[k]=!cfg[k];save();ui();fit()};
 $('snd').onclick=()=>{cfg.snd=!cfg.snd;save();ui();if(cfg.snd)audio()};
 $('fs').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p&&p.catch(()=>{})}catch(e){}};
 $('neu').onclick=$('home').onclick=()=>{if(net()&&Link.role){Link.send({t:'bye'});setTimeout(Link.leave,150)}show('spy',false);battle(1+(Math.random()*3|0),false);ui()};
 $('next').onclick=()=>{audio();if(net()){if(!Link.on)return;if(Link.role==='host')newBattle(G.nx);else{Link.send({t:'again'});$('next').disabled=true;$('next').textContent='רגע…'}return}battle(cfg.level,true)};
 $('start').onclick=()=>{if(net()){audio();NW=[0,0];Link.code='';invite();Link.host();return}cfg.wins=[0,0];mode='x';audio();battle(1,true)};$('cont').onclick=()=>{mode='x';audio();battle(cfg.level,true)};
-function ui(){for(const [i,k] of [['mode','ai'],['hard','hard']])$(i).querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.v===+cfg[k]);b.onclick=()=>{cfg[k]=+b.dataset.v;save();ui()}});show('hard',AI());show('r0',!net());show('r1',!cfg.ai);show('nets',net());$('start').textContent=net()?'פתיחת משחק חדש':'לקרב!';$('mine').value=cfg.mine;$('mine').oninput=e=>{cfg.mine=e.target.value;save()};[0,1].forEach(i=>{$('n'+i).value=cfg.names[i];$('n'+i).oninput=e=>{cfg.names[i]=e.target.value;save()}});for(const [i,k] of [['snd','snd'],['spyT','spy'],['zoomT','zoom']])$(i).setAttribute('aria-pressed',cfg[k]);show('cont',cfg.level>1&&!net());$('cont').textContent=`המשך משלב ${cfg.level}`}
+function ui(){for(const [i,k] of [['mode','ai'],['hard','hard']])$(i).querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.v===+cfg[k]);b.onclick=()=>{cfg[k]=+b.dataset.v;save();ui()}});show('hard',AI());show('r0',!net());show('r1',!cfg.ai);show('nets',net());$('start').textContent=net()?'פתיחת משחק חדש':'לקרב!';$('mine').value=cfg.mine;$('mine').oninput=e=>{cfg.mine=e.target.value;save()};[0,1].forEach(i=>{$('n'+i).value=cfg.names[i];$('n'+i).oninput=e=>{cfg.names[i]=e.target.value;save()}});for(const [i,k] of [['snd','snd'],['spyT','spy'],['zoomT','follow']])$(i).setAttribute('aria-pressed',cfg[k]);show('cont',cfg.level>1&&!net());$('cont').textContent=`המשך משלב ${cfg.level}`}
 addEventListener('resize',()=>{resize();fit()});
 const hot=window.claude&&window.claude.hot;
 function boot(d){ui();try{if(!gl)throw Error('no webgl2');shaders();geometry();targets();puffs();Q.flash=0;Q.lights=[];resize();const on=d&&d.on;if(on)cfg.level=d.level;battle(on?cfg.level:1,!!on);$('load').textContent='שני תותחים, שני צבאות, תור אחרי תור. חסלו יותר שומרים מהיריב וכל ניצחון יוביל לשדה קרב קשה יותר.';requestAnimationFrame(frame);wake()}
