@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>מלחמת הטירות</title>
-<meta name="claude:search" content="A realistic 3D castle artillery game in Hebrew for two players on one screen, or one against the computer. Two stone castles face each other across a valley, each with a cannon and guards on its walls. Players take turns setting height, direction and power to knock out the rival's guards while walls crumble stone by stone. Every win moves to harder terrain and weather: hills, canyon, snow, storm and night. Similar to castle siege, ballistics or tank artillery games.">
+<meta name="claude:search" content="A realistic 3D castle artillery game in Hebrew for two players on one screen, two players on two phones firing at the same time, or one against the computer. Two stone castles face each other across a valley, each with a cannon and guards on its walls. Players take turns setting height, direction and power to knock out the rival's guards while walls crumble stone by stone. Every win moves to harder terrain and weather: hills, canyon, snow, storm and night. Similar to castle siege, ballistics or tank artillery games.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -79,17 +79,36 @@ button:disabled{opacity:.45;cursor:default}
 .nm input{background:var(--deep);border:2px solid var(--line);border-radius:8px;min-height:44px;padding:6px 12px;width:100%;user-select:text;-webkit-user-select:text}
 .seg{display:flex;gap:8px}.seg button{flex:1}
 .seg button[aria-pressed=true]{background:var(--ink);color:#2a110d}
+#nets>*+*{margin-top:10px}#nst:empty{display:none}#nst,#ist{font-weight:600}
+.fld{background:var(--deep);border:2px solid var(--line);border-radius:8px;min-height:44px;padding:6px 12px;width:100%;user-select:text;-webkit-user-select:text}
+.jn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}#jc{text-transform:uppercase}#jc::placeholder{text-transform:none}
+#inv{text-align:center}#qr{background:#fff;border-radius:8px;padding:8px;width:min(230px,58vw,42vh)}#qr svg{display:block;width:100%;height:auto}
+#icode{font:700 34px/1 Assistant,monospace;letter-spacing:6px;direction:ltr}#icopy{overflow-wrap:anywhere}#mode button{padding-inline:4px}
 .wide{width:100%}.sheet ul{padding-inline-start:20px;margin-bottom:0}.sheet li{margin:5px 0}
 </style>
 <section class="sheet" id="setup">
   <h1>מלחמת הטירות</h1>
   <p class="lead" id="load">בונים את הטירות, אבן אחר אבן.</p>
-  <div class="seg" id="mode"><button data-v="0">שני שחקנים</button><button data-v="1">נגד המחשב</button></div>
+  <div class="seg" id="mode"><button data-v="0">מסך משותף</button><button data-v="2">שני טלפונים</button><button data-v="1">נגד המחשב</button></div>
   <div class="seg" id="hard"><button data-v="0">קל</button><button data-v="1">רגיל</button><button data-v="2">קשה</button></div>
-  <div class="nm" style="--c:var(--a)"><i></i><input id="n0" maxlength="14" aria-label="שם השחקן האדום"></div>
+  <div class="nm" style="--c:var(--a)" id="r0"><i></i><input id="n0" maxlength="14" aria-label="שם השחקן האדום"></div>
   <div class="nm" style="--c:var(--b)" id="r1"><i></i><input id="n1" maxlength="14" aria-label="שם השחקן הכחול"></div>
+  <div id="nets" hidden>
+    <p class="lead">כל אחד משחק מהטלפון שלו, ושניכם יורים בו זמנית בלי לחכות לתור.</p>
+    <input class="fld" id="mine" maxlength="14" placeholder="השם שלך" aria-label="השם שלך">
+    <div class="jn"><input class="fld" id="jc" maxlength="8" placeholder="קוד מחבר" aria-label="קוד מחבר" autocomplete="off" autocapitalize="characters"><button id="jb">הצטרפות</button></div>
+    <p id="nst" role="status"></p>
+  </div>
   <button class="go wide" id="start">לקרב!</button>
   <button class="wide" id="cont" hidden></button>
+</section>
+<section class="sheet" id="inv" hidden>
+  <h2 id="ih">מזמינים שחקן</h2>
+  <p class="lead" id="ihow">בטלפון השני, סרקו את הקוד עם המצלמה. אפשר גם לפתוח שם את המשחק, לבחור "שני טלפונים" ולהקליד את הקוד.</p>
+  <div id="qr"></div><p id="icode"></p>
+  <p id="ist" role="status"></p>
+  <button class="wide" id="icopy">העתקת קישור לשליחה</button>
+  <button class="wide" id="ileave">ביטול</button>
 </section>
 <section class="sheet" id="menu" hidden>
   <h2>איך משחקים</h2>
@@ -97,6 +116,7 @@ button:disabled{opacity:.45;cursor:default}
   <li>פגיעה בשומר, פיצוץ לידו או התמוטטות של האבנים שמתחתיו מוציאים אותו מהקרב.</li>
   <li>המשקפת מראה את הטירה של היריב. הקו שבה הוא הכיוון שאליו התותח פונה. אפשר לכבות אותה כאן למטה, וגם את ההתקרבות של המצלמה בזמן הירייה.</li>
   <li>הקו האדום מראה את הירייה הקודמת שלכם. הרוח דוחפת את הכדור.</li>
+  <li>בשני טלפונים אין תורות: כל אחד יורה ברגע שהתותח שלו טעון.</li>
   <li>כשנגמרות היריות, מנצח מי שחיסל יותר שומרים. כל ניצחון מעלה שלב: שטח קשה יותר, רוח חזקה יותר ויותר שומרים.</li></ul>
   <div class="seg"><button id="spyT">משקפת</button><button id="zoomT">התקרבות לפגיעה</button></div>
   <div class="seg"><button id="snd">צלילים</button><button id="fs">מסך מלא</button></div>
@@ -104,8 +124,11 @@ button:disabled{opacity:.45;cursor:default}
 </section>
 <section class="sheet" id="end" hidden><h2 id="et"></h2><p class="lead" id="es"></p><button class="go wide" id="next"></button><button class="wide" id="home">למסך הפתיחה</button></section>
 
-<script src="world.js"></script>
-<script src="gfx.js"></script>
-<script src="main.js"></script>
+<script src="peerjs.min.js?v=2"></script>
+<script src="qrcode.js?v=2"></script>
+<script src="net.js?v=2"></script>
+<script src="world.js?v=2"></script>
+<script src="gfx.js?v=2"></script>
+<script src="main.js?v=2"></script>
 </body>
 </html>

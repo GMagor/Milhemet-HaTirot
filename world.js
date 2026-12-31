@@ -61,12 +61,15 @@ function castle(W,s){
   for(const b of M)for(let i=-2;i<3;i++)for(let j=-2;j<3;j++)for(let k=-2;k<3;k++)for(const q of g.get(key(Math.floor(b.x/2)+i,Math.floor(b.y/1.2)+j,Math.floor(b.z/2)+k))||[]){if(q===b)continue;
     const dy=Math.abs(q.y-b.y),d=Math.hypot(q.x-b.x,q.z-b.z),R=(Math.max(b.sx,b.sz)+Math.max(q.sx,q.sz))/2+.12;if(dy<(b.sy+q.sy)/2+.06&&d<R&&(dy>.3||d<R))b.nb.push(q)}
 }
-function makeWorld(n){SEED=n*7+(Math.random()*1000|0);const L=levelOf(n);L.base=[5,5+(L.diff||0)];if(L.river&&L.river.d>9)L.base=[6,8.5];
+/* The same seed builds the same battlefield on two phones */
+function makeWorld(n,seed){if(seed===undefined)return build(n);const R=Math.random;let a=seed|0;Math.random=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};try{return build(n)}finally{Math.random=R}}
+function build(n){SEED=n*7+(Math.random()*1000|0);const L=levelOf(n);L.base=[5,5+(L.diff||0)];if(L.river&&L.river.d>9)L.base=[6,8.5];
   const W={L,n,blocks:[],slots:[[],[]],flags:[],guards:[],dyn:[],craters:[],heap:new Map(),hash:new Map()};
   castle(W,-1);castle(W,1);W.blocks.forEach((b,i)=>b.i=i);
   for(let p=0;p<2;p++){const s=p?1:-1,S=[...W.slots[p]],pick=[],N=Math.min(L.guards,S.length);while(pick.length<N)pick.push(S.splice(Math.random()*S.length|0,1)[0]);
     for(const q of pick){let sup=null,bd=9;for(const b of W.blocks)if(b.side==p&&!b.fixed){const top=b.y+b.sy/2;if(Math.abs(top-q.y)<.4){const d=Math.hypot(b.x-q.x,b.z-q.z)-(b.k=='wood'?1:0);if(d<bd){bd=d;sup=b}}}
       W.guards.push({x:q.x,y:sup?sup.y+sup.sy/2:q.y,z:q.z,side:p,sup,alive:true,ry:(s<0?0:Math.PI)+rnd(-.4,.4),ph:rnd(9),h:rnd(1.22,1.32),d:null})}}
+  W.guards.forEach((g,i)=>g.i=i);
   for(const f of W.flags){let bd=9;for(const b of W.blocks)if(b.k=='wood'&&b.side==f.side){const d=Math.hypot(b.x-f.x,b.y-f.y,b.z-f.z);if(d<bd){bd=d;f.sup=b}}}
   W.blocks.forEach(b=>{if(!b.fixed)cells(b,k=>(W.hash.get(k)||W.hash.set(k,new Set).get(k)).add(b))});
   W.gun=[-1,1].map((s,p)=>({x:s*GUN,y:L.base[p]+1.55,z:0,s}));
@@ -77,7 +80,7 @@ const aimDir=(W,p,a)=>{const e=a.el*Math.PI/180,y=a.ya*Math.PI/180,s=W.gun[p].s;
 const shotSpeed=pw=>15+pw*25;
 function shoot(W,p,a){const g=W.gun[p],d=aimDir(W,p,a),v=shotSpeed(a.pw);return{x:g.x+d[0]*2,y:g.y+d[1]*2,z:g.z+d[2]*2,vx:d[0]*v,vy:d[1]*v,vz:d[2]*v,t:0,p}}
 /* One step of the ball. Returns what it touched, if anything. */
-function ballStep(W,b,dt,solid=true){b.vx+=W.wind*.2*dt;b.vy-=G0*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.t+=dt;
+function ballStep(W,b,dt,solid=true){b.vx+=(b.wind===undefined?W.wind:b.wind)*.2*dt;b.vy-=G0*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.t+=dt;
   if(solid&&Math.abs(b.x)>21){for(const g of W.guards)if(g.alive&&Math.abs(g.x-b.x)<.62&&Math.abs(g.z-b.z)<.62&&b.y>g.y-.1&&b.y<g.y+2.2)return{guard:g};
     const s=W.hash.get(Math.floor(b.x/2)+','+Math.floor(b.y/2)+','+Math.floor(b.z/2));if(s)for(const q of s){const dx=b.x-q.x,dz=b.z-q.z,u=dx*q.c-dz*q.s,w=dx*q.s+dz*q.c;if(Math.abs(u)<q.sx/2+BR&&Math.abs(w)<q.sz/2+BR&&Math.abs(b.y-q.y)<q.sy/2+BR)return{block:q}}}
   if(b.y<height(W.L,b.x,b.z)+.1)return{ground:1};

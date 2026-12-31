@@ -173,12 +173,12 @@ function scene(W){if(SC){for(const b of SC.all)b.free();gl.deleteVertexArray(SC.
   mk('guards','guard',W.guards.length).n=W.guards.length;mk('barrel','barrel',2).n=2;mk('car','carriage',2).n=2;mk('ball','ball',12);mk('pole','pole',2);mk('flag','flag',2);
   const T=[];if(L.night)for(const s of [-1,1])for(const [x,y,z] of [[7.2,4.2,2.2],[7.2,4.2,-2.2],[6,10.4,-6.6],[6,10.4,6.6]])T.push([s*CX-s*x,L.base[s<0?0:1]+y-(y>9?.8:0),z]);mk('torch','torch',T.length).n=T.length;T.forEach((t,i)=>put(q.torch.A,i,R3.y(0),...t,1.2,1.2,1.2,WHITE));q.torch.up();q.T=T;
   SC=q;SC.first=true;return q}
-function sync(W,G,t){const q=SC,off=[0,0,0];const set=b=>{const B=b.k=='wood'?q.wood:b.k=='slit'?q.slit:q.stone;b.q?put(B.A,b.slot,R3.q(b.q),b.x,b.y,b.z,b.sx,b.sy,b.sz,b.t):put(B.A,b.slot,R3.y(b.ry),b.x,b.y,b.z,b.sx,b.sy,b.sz,b.t)};
+function sync(W,G,t){const q=SC,off=[0,0,0];const set=b=>{const B=b.k=='wood'?q.wood:b.k=='slit'?q.slit:q.stone;if(b.gone)return put(B.A,b.slot,R3.y(0),0,-99,0,0,0,0,b.t);b.q?put(B.A,b.slot,R3.q(b.q),b.x,b.y,b.z,b.sx,b.sy,b.sz,b.t):put(B.A,b.slot,R3.y(b.ry),b.x,b.y,b.z,b.sx,b.sy,b.sz,b.t)};
   if(q.first){W.blocks.forEach(set);q.first=false;q.stone.up();q.wood.up();q.slit.up()}
   let mv=false;for(const b of W.dyn)if(!b.man&&!(b.rest>1.2)){set(b);mv=true}if(mv){q.stone.up();q.wood.up();q.slit.up()}
   W.guards.forEach((g,i)=>{let k=g.h;if(!g.alive){if(g.rest>5)k*=Math.max(0,1-(g.rest-5)*.8);if(g.y<W.L.wl)k=0;put(q.guards.A,i,R3.q(g.q),g.x,g.y,g.z,k,k,k,TINT[g.side])}else put(q.guards.A,i,R3.y(-(g.ry+Math.sin(t*.5+g.ph)*.35)),g.x,g.y+Math.sin(t*1.7+g.ph)*.012,g.z,k,k*(1+Math.sin(t*1.7+g.ph)*.006),k,TINT[g.side])});q.guards.up();
   W.gun.forEach((g,p)=>{const a=G.aim[p],d=aimDir(W,p,a),yw=Math.atan2(d[2],d[0]),e=a.el*PI/180,rc=G.recoil[p],hx=Math.cos(yw),hz=Math.sin(yw),Y=R3.y(-yw),x=g.x-hx*rc,z=g.z-hz*rc;const X=[d[0],d[1],d[2]],Z=[-hz,0,hx],U=cross(Z,X);put(q.barrel.A,p,[X[0],U[0],Z[0],X[1],U[1],Z[1],X[2],U[2],Z[2]],x,g.y,z,1,1,1,WHITE);put(q.car.A,p,Y,x,g.y-.02,z,1,1,1,WHITE)});q.barrel.up();q.car.up();
-  let n=0;const I=[1,0,0,0,1,0,0,0,1];if(G.ball)put(q.ball.A,n++,I,G.ball.x,G.ball.y,G.ball.z,BR,BR,BR,WHITE);for(const g of W.gun)for(const [a,b,c] of [[-1.3,0,1.7],[-1.3,0,2.15],[-.86,0,1.95],[-1.1,.38,1.93]])put(q.ball.A,n++,I,g.x-g.s*a,g.y-1.17+b,g.z+c-.5,BR,BR,BR,WHITE);q.ball.n=n;q.ball.up();
+  let n=0;const I=[1,0,0,0,1,0,0,0,1];for(const o of [G.ball,G.foe])if(o&&!o.done)put(q.ball.A,n++,I,o.x,o.y,o.z,BR,BR,BR,WHITE);for(const g of W.gun)for(const [a,b,c] of [[-1.3,0,1.7],[-1.3,0,2.15],[-.86,0,1.95],[-1.1,.38,1.93]])put(q.ball.A,n++,I,g.x-g.s*a,g.y-1.17+b,g.z+c-.5,BR,BR,BR,WHITE);q.ball.n=n;q.ball.up();
   n=0;for(const f of W.flags)if(f.alive){const w=W.wind<0?PI:0;put(q.pole.A,n,I,f.x,f.y,f.z,1,1,1,WHITE);put(q.flag.A,n++,R3.y(w+.25),f.x,f.y,f.z,1,1,1,TINT[f.side])}q.pole.n=q.flag.n=n;q.pole.up();q.flag.up()}
 
 /* ---- smoke, dust, fire ---- */
